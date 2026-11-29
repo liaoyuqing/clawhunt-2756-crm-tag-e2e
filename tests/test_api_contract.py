@@ -101,6 +101,17 @@ def test_ac4_deactivated_tag_hidden_from_options_but_history_readable(client, ba
     assert usage["count"] >= 1, "usage stays countable after retirement"
 
 
+def test_tag_filter_accepts_repeated_and_comma_separated_forms(client, baseline):
+    """The same AND set can be spelled ?tags=a&tags=b or ?tags=a,b; both must yield the same page."""
+    industry = _tag_ids(client, "industry_direction")
+    need = _tag_ids(client, "need_type")
+    pair = [industry["人工智能"], need["融资"]]
+    comma = client.get("/api/crm/companies", params={"tags": ",".join(pair)}).json()
+    repeated = client.get("/api/crm/companies", params=[("tags", item) for item in pair]).json()
+    assert repeated["total"] == comma["total"] >= 1, "both spellings describe the same AND set"
+    assert {c["code"] for c in repeated["items"]} == {c["code"] for c in comma["items"]}
+
+
 def test_keyword_filter_treats_wildcards_literally(client, baseline):
     """A search box must not accept pattern syntax: % and _ are matched as ordinary characters."""
     every = client.get("/api/crm/companies").json()["total"]

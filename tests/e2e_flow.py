@@ -108,11 +108,12 @@ def run_journey(page: Page, base_url: str, shot_dir: Path, recorder: Recorder) -
     page.wait_for_timeout(600)
 
     page_total = int(page.get_by_test_id("result-total").inner_text())
-    api_total = api.get(
+    api_page = api.get(
         "/api/crm/companies",
-        params={"tags": _tag_ids(api, "industry_direction", "人工智能")
-                + "," + _tag_ids(api, "need_type", "融资")},
-    ).json()["total"]
+        params=[("tags", _tag_ids(api, "industry_direction", "人工智能")),
+                ("tags", _tag_ids(api, "need_type", "融资"))],
+    ).json()
+    api_total = api_page["total"]
     row_count = len(_row_codes(page))
 
     page.screenshot(path=str(shot_dir / "01-filter.png"), full_page=True)

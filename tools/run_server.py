@@ -12,6 +12,8 @@ if __name__ == "__main__":
     import uvicorn
 
     port = int(os.environ.get("APP_PORT", "8000"))
-    # "::" is the wildcard of the IPv6 stack and, on every mainstream OS, also accepts IPv4-mapped
-    # connections, so one default works on dual-stack and IPv4-only runners alike. Override with APP_HOST.
-    uvicorn.run("app.main:app", host=os.environ.get("APP_HOST", "::"), port=port, log_level="info")
+    # Default to the loopback address only: a review machine must not expose the API to its network.
+    # Set APP_HOST (for example a container interface address) when the service really must be reachable
+    # from elsewhere - that decision belongs to the deployment, not to this script.
+    host = os.environ.get("APP_HOST", "::1")
+    uvicorn.run("app.main:app", host=host, port=port, log_level="info")

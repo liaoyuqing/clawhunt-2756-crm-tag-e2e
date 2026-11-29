@@ -6,7 +6,7 @@
     "actual": "已选 3 家",
     "evidence": "docs/screenshots/01-filter.png",
     "pass": true,
-    "recorded_at": "2026-11-29T22:31:42"
+    "recorded_at": "2026-11-29T23:09:35"
   },
   {
     "ac": "AC3",
@@ -15,7 +15,7 @@
     "actual": "3",
     "evidence": "docs/screenshots/01-filter.png",
     "pass": true,
-    "recorded_at": "2026-11-29T22:31:45"
+    "recorded_at": "2026-11-29T23:09:38"
   },
   {
     "ac": "AC1",
@@ -24,7 +24,7 @@
     "actual": "6",
     "evidence": "docs/screenshots/01-filter.png",
     "pass": true,
-    "recorded_at": "2026-11-29T22:31:48"
+    "recorded_at": "2026-11-29T23:09:41"
   },
   {
     "ac": "AC1",
@@ -33,7 +33,7 @@
     "actual": "6",
     "evidence": "docs/screenshots/01-filter.png",
     "pass": true,
-    "recorded_at": "2026-11-29T22:31:48"
+    "recorded_at": "2026-11-29T23:09:41"
   },
   {
     "ac": "AC2",
@@ -42,7 +42,7 @@
     "actual": "5",
     "evidence": "docs/screenshots/02-filter-after-remove.png",
     "pass": true,
-    "recorded_at": "2026-11-29T22:31:50"
+    "recorded_at": "2026-11-29T23:09:43"
   },
   {
     "ac": "AC2",
@@ -51,7 +51,7 @@
     "actual": "否",
     "evidence": "docs/screenshots/02-filter-after-remove.png",
     "pass": true,
-    "recorded_at": "2026-11-29T22:31:50"
+    "recorded_at": "2026-11-29T23:09:43"
   },
   {
     "ac": "AC2",
@@ -60,7 +60,7 @@
     "actual": "5",
     "evidence": "docs/checks/ac-evidence.log",
     "pass": true,
-    "recorded_at": "2026-11-29T22:31:51"
+    "recorded_at": "2026-11-29T23:09:44"
   },
   {
     "ac": "AC3",
@@ -69,7 +69,7 @@
     "actual": "标签变更",
     "evidence": "docs/screenshots/03-timeline.png",
     "pass": true,
-    "recorded_at": "2026-11-29T22:31:54"
+    "recorded_at": "2026-11-29T23:09:47"
   },
   {
     "ac": "AC3",
@@ -78,7 +78,7 @@
     "actual": "会员经理",
     "evidence": "docs/screenshots/03-timeline.png",
     "pass": true,
-    "recorded_at": "2026-11-29T22:31:54"
+    "recorded_at": "2026-11-29T23:09:47"
   },
   {
     "ac": "AC3",
@@ -87,7 +87,7 @@
     "actual": "人工智能、高端装备",
     "evidence": "docs/screenshots/03-timeline.png",
     "pass": true,
-    "recorded_at": "2026-11-29T22:31:54"
+    "recorded_at": "2026-11-29T23:09:47"
   },
   {
     "ac": "AC3",
@@ -96,7 +96,7 @@
     "actual": "高端装备",
     "evidence": "docs/screenshots/03-timeline.png",
     "pass": true,
-    "recorded_at": "2026-11-29T22:31:54"
+    "recorded_at": "2026-11-29T23:09:47"
   },
   {
     "ac": "AC4",
@@ -105,7 +105,7 @@
     "actual": "3",
     "evidence": "docs/screenshots/04-before-deactivate.png",
     "pass": true,
-    "recorded_at": "2026-11-29T22:31:55"
+    "recorded_at": "2026-11-29T23:09:48"
   },
   {
     "ac": "AC4",
@@ -114,7 +114,7 @@
     "actual": "已停用",
     "evidence": "docs/screenshots/05-after-deactivate.png",
     "pass": true,
-    "recorded_at": "2026-11-29T22:31:57"
+    "recorded_at": "2026-11-29T23:09:50"
   },
   {
     "ac": "AC4",
@@ -123,7 +123,7 @@
     "actual": "否",
     "evidence": "docs/screenshots/06-bulk-select-after-deactivate.png",
     "pass": true,
-    "recorded_at": "2026-11-29T22:31:59"
+    "recorded_at": "2026-11-29T23:09:52"
   },
   {
     "ac": "AC4",
@@ -132,7 +132,7 @@
     "actual": "3",
     "evidence": "docs/checks/ac-evidence.log",
     "pass": true,
-    "recorded_at": "2026-11-29T22:32:00"
+    "recorded_at": "2026-11-29T23:09:53"
   },
   {
     "ac": "AC4",
@@ -141,6 +141,6 @@
     "actual": "是",
     "evidence": "docs/checks/ac-evidence.log",
     "pass": true,
-    "recorded_at": "2026-11-29T22:32:00"
+    "recorded_at": "2026-11-29T23:09:53"
   }
 ]

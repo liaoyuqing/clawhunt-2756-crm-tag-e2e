@@ -91,13 +91,20 @@ def tag_groups(inactive: bool = False, session: Session = Depends(get_session)) 
 
 @router.get("/crm/companies", response_model=schemas.CompanyPage)
 def list_companies(
-    tags: str = "",
+    tags: list[str] = Query(default=[]),
     q: str = "",
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
     session: Session = Depends(get_session),
 ) -> schemas.CompanyPage:
-    tag_ids = [t.strip() for t in tags.split(",") if t.strip()]
+    # tags may arrive repeated (?tags=a&tags=b) or as one comma separated value (?tags=a,b);
+    # both spellings describe the same AND set, so both are accepted and normalised here.
+    tag_ids: list[str] = []
+    for chunk in tags:
+        for part in chunk.split(","):
+            part = part.strip()
+            if part and part not in tag_ids:
+                tag_ids.append(part)
     rows, total = service.filter_companies(session, tag_ids, q, page, page_size)
     return schemas.CompanyPage(
         items=[_company_out(session, c) for c in rows],

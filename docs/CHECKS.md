@@ -7,9 +7,9 @@
   每行的「期望值」与「实测值」必须逐字相等才算通过；当前 16 条全部相等。
 * `ac-evidence.json` —— 同一批断言的 JSON 形式（含 `ac` / `item` / `expect` / `actual` / `evidence` / `pass` / `recorded_at`），
   16 条断言的 `pass` 全部为 `true`；只要有一条不一致，`journey` fixture 会在收尾时失败，整套用例随之变红。
-* `test-run.log` —— `python -m pytest -v` 的完整输出（9 条用例逐条 PASSED）。
+* `test-run.log` —— `python -m pytest -v` 的完整输出（12 条用例逐条 PASSED，SQLite 路径）。
 * `server-boot.log` —— 服务冷启动后 7 条探针的真实输出。
-* `test-run-postgres.log` —— 同一套用例在 PostgreSQL 上运行的完整输出（9 条 PASSED），证明不是只跑 SQLite。
+* `test-run-postgres.log` —— 同一套用例在 PostgreSQL 上运行的完整输出（12 条 PASSED），证明不是只跑 SQLite。
 
 ## 断言如何产生
 

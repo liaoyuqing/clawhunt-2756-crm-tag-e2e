@@ -59,6 +59,16 @@ npm run dev            # 本地开发，/api 反向代理到 API_ORIGIN（默认
 
 ### 3.3 数据库（PostgreSQL 16 为目标，SQLite 为离线兜底）
 
+PostgreSQL 16 的起停给出了直接可用的定义，口令由环境变量传入、不落仓库：
+
+```bash
+POSTGRES_PASSWORD=<自选口令> docker compose -f deploy/docker-compose.yml up -d
+# 就绪后：
+TEST_DB_URL=postgresql+psycopg://crm_review:<自选口令>@<主机>:5432/crm_review python -m pytest -v
+```
+
+也可用已有的 PostgreSQL 16 实例，只需给出一个有建表权限的库（用例自己跑迁移，不删库、不删 schema）。
+
 生产与联调按 **PostgreSQL 16** 设计：模型与迁移只使用跨方言类型（VARCHAR / TIMESTAMP / JSON），
 切换只需设置 `DATABASE_URL`，例如 `postgresql+psycopg://<用户>:<口令>@<主机>:5432/<库名>`。
 **连接串与口令只从环境变量读取，不写在仓库任何文件里。**
@@ -71,7 +81,7 @@ TEST_DB_URL=postgresql+psycopg://<用户>:<口令>@<主机>:5432/<测试库>\
   python -m pytest -v
 ```
 
-实测（兼容的 PostgreSQL 15.19 实例、独立 schema）：`11 passed in 51.18s`，日志见
+实测（兼容的 PostgreSQL 15.19 实例、独立 schema）：`12 passed in 57.66s`，日志见
 `docs/checks/test-run-postgres.log`。该轮浏览器、接口、数据库全部走 PostgreSQL，未做任何方言分支。
 
 不设 `TEST_DB_URL` 时，用例退化为一次性的 SQLite 文件（pytest 临时目录），保证没有数据库服务时也能离线跑完；
@@ -85,14 +95,35 @@ TEST_DB_URL=postgresql+psycopg://<用户>:<口令>@<主机>:5432/<测试库>\
 | `APP_ORG_ID` / `APP_SITE_ID` | 写入业务表的组织与站点 | `org-demo` / `site-hq` |
 | `APP_DEFAULT_ACTOR` | 未显式传操作人时的默认操作者 | `会员经理` |
 | `APP_STATIC_DIR` | 前端构建产物目录 | `frontend/dist` |
-| `APP_HOST` / `APP_PORT` | `tools/run_server.py` 的监听地址；`::` 是双栈通配，兼容只跑 IPv4 的机器 | `::` / `8000` |
+| `APP_HOST` / `APP_PORT` | `tools/run_server.py` 的监听地址；默认只绑环回，不暴露到局域网 | `::1` / `8000` |
 | `APP_SEED_ON_STARTUP` | 启动时若无数据则自动播种 | `1`（设为 `0` 关闭） |
+
+## 3.5 前置数据与用例的初始场景
+
+`python -m app.cli seed` 是可重跑的幂等脚本：标签字典 v1 共 3 组、每组 3 个标签（产业方向：人工智能 / 高端装备 / 绿色能源；需求类型：融资 / 场地 / 人才；资源能力：供应链 / 渠道 / 研发），企业 20 家（C001–C020，名称、城市、人数全部虚构），并按初始关联写入 24 条标签关系。
+
+用例的初始场景因此是确定的（`backend/app/seed.py` 的 `INITIAL_TAGS`）：
+
+| 企业 | 初始标签 |
+| --- | --- |
+| C001 | 人工智能、融资、研发 |
+| C002 | 人工智能、融资、供应链 |
+| C004 | 高端装备、场地、研发 |
+| C005 | 绿色能源、融资 |
+| C007 | 人工智能、人才 |
+| C009 | 绿色能源、融资、渠道 |
+| C010 | 人工智能、融资 |
+| C012 | 高端装备、融资 |
+| C014 | 高端装备、场地 |
+| C017 | 绿色能源、场地 |
+
+其余 10 家无标签。旅程的第一步是「给 C005、C009、C012 打上人工智能」——这 3 家在种子数据里都没有人工智能，打完才第一次出现在「人工智能 且 融资」的结果集中，因此结果集从 3 家（C001、C002、C010）变成 6 家，第二步移除 C012 的人工智能后回到 5 家。每一步的状态迁移在用例里都有断言，不依赖任何未声明的前置状态。
 
 ## 4. 测试
 
 ```bash
 cd frontend && npm install && npm run build   # 用例会校验前端产物存在，缺失即退出
-cd .. && python -m pytest -q        # 全部 11 条用例
+cd .. && python -m pytest -q        # 全部 12 条用例
 python -m pytest tests/test_api_contract.py -q   # 只跑接口契约
 python -m pytest tests/test_e2e_ui.py -q         # 只跑端到端旅程（含截图）
 ```
@@ -110,7 +141,7 @@ python -m pytest tests/test_e2e_ui.py -q         # 只跑端到端旅程（含�
   与 `docs/checks/ac-evidence.json`（同批数据，另带 `pass` 布尔与记录时间），两条路径可用 `SHOT_DIR` / `CHECK_DIR` 环境变量改写。
   `ac-evidence.json` 中 16 条断言的 `pass` 全部为 `true`；只要有一条不一致，`journey` fixture 会在收尾时直接失败。
 
-实测：`11 passed in 25.68s`（Python 3.11.9 / Chromium 1248 / SQLite）；`tools/migrate.py` 二次执行为 `migrations applied: 0`，`python -m app.cli seed` 二次执行为 `{"tags": 0, "companies": 0, "assignments": 0}`，即两者都幂等。
+实测：`12 passed in 23.02s`（Python 3.11.9 / Chromium 1248 / SQLite）；`tools/migrate.py` 二次执行为 `migrations applied: 0`，`python -m app.cli seed` 二次执行为 `{"tags": 0, "companies": 0, "assignments": 0}`，即两者都幂等。
 
 ## 5. 与外部系统的对接点（mock 说明）
 
@@ -143,8 +174,8 @@ python -m pytest tests/test_e2e_ui.py -q         # 只跑端到端旅程（含�
 | `docs/screenshots/06-bulk-select-after-deactivate.png` | 停用后：批量打标下拉里已经没有「场地」 |
 | `docs/checks/ac-evidence.log` | 16 行逐条断言（AC编号｜状态项｜期望值｜实测值｜证据文件），每条期望值与实测值一致 |
 | `docs/checks/ac-evidence.json` | 同 16 条断言的 JSON 形式，每条 `pass` 均为 `true` |
-| `docs/checks/test-run.log` | `python -m pytest -v` 的完整输出（SQLite 兜底路径），11 条用例逐条 PASSED |
-| `docs/checks/test-run-postgres.log` | `TEST_DB_URL` 指向 PostgreSQL 时的同一套用例输出，11 条用例逐条 PASSED |
+| `docs/checks/test-run.log` | `python -m pytest -v` 的完整输出（SQLite 兜底路径），12 条用例逐条 PASSED |
+| `docs/checks/test-run-postgres.log` | `TEST_DB_URL` 指向 PostgreSQL 时的同一套用例输出，12 条用例逐条 PASSED |
 | `docs/checks/server-boot.log` | 服务冷启动后 7 条探针的真实输出（健康检查、字典、带筛选与不带筛选的列表、页面、SQLite 落盘） |
 ## 8. 复现步骤与预期输出（离线、确定性）
 
@@ -191,7 +222,7 @@ tests/test_e2e_ui.py::test_all_four_screenshots_exist PASSED             [ 77%]
 tests/test_e2e_ui.py::test_no_console_errors PASSED                      [ 88%]
 tests/test_e2e_ui.py::test_evidence_log_covers_every_requirement PASSED  [100%]
 
-============================= 9 passed in 24.08s ==============================
+============================= 12 passed in 23.02s ==============================
 ```
 
 ### 8.1 浏览器如何连到真实后端
@@ -252,6 +283,6 @@ seq=7 server process stopped after the probes
 
 ## 9. 一次完整复现的直接入口
 
-若只想看结论：`docs/checks/test-run.log`（11 条 PASSED）、`docs/checks/server-boot.log`（7 条探针）、
+若只想看结论：`docs/checks/test-run.log`（12 条 PASSED）、`docs/checks/server-boot.log`（7 条探针）、
 `docs/checks/ac-evidence.log`（16 条断言）、`docs/screenshots/`（6 张图）。若想亲手复现，按第 8 节的编号命令
 依次执行即可，全部离线、无账号、结果确定。
