@@ -1,0 +1,146 @@
+[
+  {
+    "ac": "AC1",
+    "item": "勾选企业数",
+    "expect": "已选 3 家",
+    "actual": "已选 3 家",
+    "evidence": "docs/screenshots/01-filter.png",
+    "pass": true,
+    "recorded_at": "2026-11-29T21:24:00"
+  },
+  {
+    "ac": "AC3",
+    "item": "批量打标覆盖企业数",
+    "expect": "3",
+    "actual": "3",
+    "evidence": "docs/screenshots/01-filter.png",
+    "pass": true,
+    "recorded_at": "2026-11-29T21:24:02"
+  },
+  {
+    "ac": "AC1",
+    "item": "页面筛选结果数",
+    "expect": "6",
+    "actual": "6",
+    "evidence": "docs/screenshots/01-filter.png",
+    "pass": true,
+    "recorded_at": "2026-11-29T21:24:04"
+  },
+  {
+    "ac": "AC1",
+    "item": "页面结果行数",
+    "expect": "6",
+    "actual": "6",
+    "evidence": "docs/screenshots/01-filter.png",
+    "pass": true,
+    "recorded_at": "2026-11-29T21:24:04"
+  },
+  {
+    "ac": "AC2",
+    "item": "移除后页面结果数",
+    "expect": "5",
+    "actual": "5",
+    "evidence": "docs/screenshots/02-filter-after-remove.png",
+    "pass": true,
+    "recorded_at": "2026-11-29T21:24:05"
+  },
+  {
+    "ac": "AC2",
+    "item": "C012 是否仍在结果中",
+    "expect": "否",
+    "actual": "否",
+    "evidence": "docs/screenshots/02-filter-after-remove.png",
+    "pass": true,
+    "recorded_at": "2026-11-29T21:24:05"
+  },
+  {
+    "ac": "AC2",
+    "item": "接口结果与页面一致",
+    "expect": "5",
+    "actual": "5",
+    "evidence": "docs/checks/ac-evidence.log",
+    "pass": true,
+    "recorded_at": "2026-11-29T21:24:05"
+  },
+  {
+    "ac": "AC3",
+    "item": "时间线事件类型",
+    "expect": "标签变更",
+    "actual": "标签变更",
+    "evidence": "docs/screenshots/03-timeline.png",
+    "pass": true,
+    "recorded_at": "2026-11-29T21:24:07"
+  },
+  {
+    "ac": "AC3",
+    "item": "时间线操作人",
+    "expect": "会员经理",
+    "actual": "会员经理",
+    "evidence": "docs/screenshots/03-timeline.png",
+    "pass": true,
+    "recorded_at": "2026-11-29T21:24:07"
+  },
+  {
+    "ac": "AC3",
+    "item": "时间线变更前值",
+    "expect": "人工智能、高端装备",
+    "actual": "人工智能、高端装备",
+    "evidence": "docs/screenshots/03-timeline.png",
+    "pass": true,
+    "recorded_at": "2026-11-29T21:24:07"
+  },
+  {
+    "ac": "AC3",
+    "item": "时间线变更后值",
+    "expect": "高端装备",
+    "actual": "高端装备",
+    "evidence": "docs/screenshots/03-timeline.png",
+    "pass": true,
+    "recorded_at": "2026-11-29T21:24:07"
+  },
+  {
+    "ac": "AC4",
+    "item": "停用前持有 场地 标签的企业数",
+    "expect": "3",
+    "actual": "3",
+    "evidence": "docs/screenshots/04-before-deactivate.png",
+    "pass": true,
+    "recorded_at": "2026-11-29T21:24:08"
+  },
+  {
+    "ac": "AC4",
+    "item": "字典中 场地 的状态",
+    "expect": "已停用",
+    "actual": "已停用",
+    "evidence": "docs/screenshots/05-after-deactivate.png",
+    "pass": true,
+    "recorded_at": "2026-11-29T21:24:10"
+  },
+  {
+    "ac": "AC4",
+    "item": "打标下拉是否仍提供 场地",
+    "expect": "否",
+    "actual": "否",
+    "evidence": "docs/screenshots/06-bulk-select-after-deactivate.png",
+    "pass": true,
+    "recorded_at": "2026-11-29T21:24:11"
+  },
+  {
+    "ac": "AC4",
+    "item": "停用后仍持有该标签的企业数",
+    "expect": "3",
+    "actual": "3",
+    "evidence": "docs/checks/ac-evidence.log",
+    "pass": true,
+    "recorded_at": "2026-11-29T21:24:11"
+  },
+  {
+    "ac": "AC4",
+    "item": "历史记录是否可查（企业详情仍返回 场地）",
+    "expect": "是",
+    "actual": "是",
+    "evidence": "docs/checks/ac-evidence.log",
+    "pass": true,
+    "recorded_at": "2026-11-29T21:24:11"
+  }
+]

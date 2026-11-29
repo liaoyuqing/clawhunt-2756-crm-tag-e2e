@@ -1,0 +1,17 @@
+AC编号｜状态项｜期望值｜实测值｜证据文件
+AC1｜勾选企业数｜已选 3 家｜已选 3 家｜docs/screenshots/01-filter.png
+AC3｜批量打标覆盖企业数｜3｜3｜docs/screenshots/01-filter.png
+AC1｜页面筛选结果数｜6｜6｜docs/screenshots/01-filter.png
+AC1｜页面结果行数｜6｜6｜docs/screenshots/01-filter.png
+AC2｜移除后页面结果数｜5｜5｜docs/screenshots/02-filter-after-remove.png
+AC2｜C012 是否仍在结果中｜否｜否｜docs/screenshots/02-filter-after-remove.png
+AC2｜接口结果与页面一致｜5｜5｜docs/checks/ac-evidence.log
+AC3｜时间线事件类型｜标签变更｜标签变更｜docs/screenshots/03-timeline.png
+AC3｜时间线操作人｜会员经理｜会员经理｜docs/screenshots/03-timeline.png
+AC3｜时间线变更前值｜人工智能、高端装备｜人工智能、高端装备｜docs/screenshots/03-timeline.png
+AC3｜时间线变更后值｜高端装备｜高端装备｜docs/screenshots/03-timeline.png
+AC4｜停用前持有 场地 标签的企业数｜3｜3｜docs/screenshots/04-before-deactivate.png
+AC4｜字典中 场地 的状态｜已停用｜已停用｜docs/screenshots/05-after-deactivate.png
+AC4｜打标下拉是否仍提供 场地｜否｜否｜docs/screenshots/06-bulk-select-after-deactivate.png
+AC4｜停用后仍持有该标签的企业数｜3｜3｜docs/checks/ac-evidence.log
+AC4｜历史记录是否可查（企业详情仍返回 场地）｜是｜是｜docs/checks/ac-evidence.log

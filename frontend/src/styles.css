@@ -1,0 +1,104 @@
+:root {
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --line: #e3e8ef;
+  --text: #1f2733;
+  --muted: #7d8899;
+  --brand: #0052d9;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+}
+
+.app { max-width: 1320px; margin: 0 auto; padding: 24px 28px 40px; }
+
+.app-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.app-header h1 { font-size: 22px; margin: 0 0 6px; }
+.sub { margin: 0; color: var(--muted); }
+
+.total-box {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 18px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.total-label { color: var(--muted); font-size: 12px; }
+.total-box strong { font-size: 26px; color: var(--brand); }
+.total-unit { color: var(--muted); }
+
+.filters {
+  margin-top: 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  gap: 16px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.filter-item { display: flex; flex-direction: column; gap: 6px; min-width: 180px; }
+.filter-item.grow { flex: 1; min-width: 220px; }
+.filter-item label { font-size: 12px; color: var(--muted); }
+
+.toolbar { display: flex; align-items: center; gap: 16px; margin: 16px 0 10px; }
+.hint { color: var(--muted); font-size: 12px; }
+
+.crm-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.crm-table th, .crm-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.crm-table th { background: #fafbfc; font-weight: 600; color: #4a5566; font-size: 12px; }
+.crm-table tbody tr:last-child td { border-bottom: none; }
+.crm-table tbody tr:hover { background: #f7f9fc; }
+.col-check { width: 44px; }
+.mono { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
+.name-cell { font-weight: 600; }
+.tag-cell { display: flex; flex-wrap: wrap; gap: 6px; }
+.muted { color: var(--muted); }
+.empty { text-align: center; color: var(--muted); padding: 40px 0; }
+
+.dictionary { margin-top: 28px; }
+.dictionary h2 { font-size: 16px; margin: 0 0 12px; }
+.dict-groups { display: flex; gap: 16px; flex-wrap: wrap; }
+.dict-group { flex: 1; min-width: 280px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.dict-group h3 { font-size: 13px; margin: 0 0 8px; color: var(--muted); }
+.dict-group ul { list-style: none; margin: 0; padding: 0; }
+.dict-group li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.dict-group li:last-child { border-bottom: none; }
+.tag-name { font-weight: 600; }
+.tag-name.off { color: var(--muted); text-decoration: line-through; }
+.status { font-size: 12px; padding: 1px 8px; border-radius: 10px; }
+.status.on { background: #e3f9e9; color: #1c8a3f; }
+.status.off { background: #f2f3f5; color: #8a8f99; }
+
+.dialog-text { color: var(--muted); margin-top: 0; }
+.dialog-footer { display: flex; justify-content: flex-end; gap: 10px; }
+
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline-item { border-left: 3px solid var(--brand); padding: 8px 12px; margin-bottom: 12px; background: #fafbfc; border-radius: 0 8px 8px 0; }
+.timeline-head { display: flex; gap: 10px; align-items: center; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.badge { background: #e8efff; color: var(--brand); padding: 1px 8px; border-radius: 10px; }
+.actor { color: var(--text); }
+.timeline-body { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+.timeline-body code { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.usage { font-size: 12px; color: var(--muted); }
