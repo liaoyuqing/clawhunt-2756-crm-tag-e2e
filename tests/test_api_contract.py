@@ -99,3 +99,30 @@ def test_ac4_deactivated_tag_hidden_from_options_but_history_readable(client, ba
     assert all(e["event_type"] == "tag_change" for e in timeline)
     usage = client.get("/api/crm/tags/%s/usage" % venue_tag).json()
     assert usage["count"] >= 1, "usage stays countable after retirement"
+
+
+def test_keyword_filter_treats_wildcards_literally(client, baseline):
+    """A search box must not accept pattern syntax: % and _ are matched as ordinary characters."""
+    every = client.get("/api/crm/companies").json()["total"]
+    injected = client.get("/api/crm/companies", params={"q": "%"}).json()["total"]
+    injected_underscore = client.get("/api/crm/companies", params={"q": "_"}).json()["total"]
+    assert injected == 0, "a percent sign is a literal character, not a wildcard"
+    assert injected_underscore == 0, "an underscore is a literal character, not a wildcard"
+    assert every == 20
+    real = client.get("/api/crm/companies", params={"q": "智能"}).json()
+    assert real["total"] >= 1, "ordinary keyword search still works"
+
+
+def test_every_tag_change_records_a_named_actor(client, baseline):
+    """Audit entries must always carry an operator, either the supplied one or the configured default."""
+    company = next(c for c in client.get("/api/crm/companies").json()["items"] if c["code"] == "C005")
+    tag = _tag_ids(client, "resource_capability")["渠道"]
+    client.post(
+        "/api/crm/companies/tags/bulk",
+        json={"company_ids": [company["id"]], "tag_ids": [tag], "actor": "会员经理"},
+    )
+    client.delete("/api/crm/companies/%s/tags/%s" % (company["id"], tag))
+    events = client.get("/api/crm/companies/%s/timeline" % company["id"]).json()["events"]
+    assert events, "both operations must leave a timeline entry"
+    assert all(e["actor"].strip() for e in events), "no timeline entry may have an empty operator"
+    assert all(e["before_text"] and e["after_text"] for e in events), "before/after are always readable"

@@ -9,12 +9,13 @@ venv/
 # local runtime state (throwaway sqlite databases, logs)
 runtime/
 *.log
-!docs/checks/ac-evidence.log
+# the evidence logs are deliverables, not scratch output
+!docs/checks/*.log
 
 # Node / Vite
 node_modules/
 frontend/.vite/
-# frontend/dist is committed on purpose: it lets the Python test suite run without a Node toolchain
+frontend/dist/
 
 # editors and OS
 .idea/

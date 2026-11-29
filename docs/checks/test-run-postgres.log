@@ -6,16 +6,18 @@ configfile: pytest.ini
 testpaths: tests
 plugins: asyncio-1.5.0, cov-6.0.0, html-4.2.0, metadata-3.1.1, playwright-0.10.0, anyio-4.15.1, hydra-core-1.3.2, typeguard-4.5.2
 asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
-collecting ... collected 9 items
+collecting ... collected 11 items
 
-tests/test_api_contract.py::test_seed_baseline_is_complete PASSED        [ 11%]
-tests/test_api_contract.py::test_ac1_and_semantics_matches_page_total PASSED [ 22%]
-tests/test_api_contract.py::test_ac2_removal_drops_company_from_filtered_result PASSED [ 33%]
-tests/test_api_contract.py::test_ac3_timeline_records_actor_and_before_after PASSED [ 44%]
-tests/test_api_contract.py::test_ac4_deactivated_tag_hidden_from_options_but_history_readable PASSED [ 55%]
-tests/test_e2e_ui.py::test_journey_completed_and_consistent PASSED       [ 66%]
-tests/test_e2e_ui.py::test_all_four_screenshots_exist PASSED             [ 77%]
-tests/test_e2e_ui.py::test_no_console_errors PASSED                      [ 88%]
+tests/test_api_contract.py::test_seed_baseline_is_complete PASSED        [  9%]
+tests/test_api_contract.py::test_ac1_and_semantics_matches_page_total PASSED [ 18%]
+tests/test_api_contract.py::test_ac2_removal_drops_company_from_filtered_result PASSED [ 27%]
+tests/test_api_contract.py::test_ac3_timeline_records_actor_and_before_after PASSED [ 36%]
+tests/test_api_contract.py::test_ac4_deactivated_tag_hidden_from_options_but_history_readable PASSED [ 45%]
+tests/test_api_contract.py::test_keyword_filter_treats_wildcards_literally PASSED [ 54%]
+tests/test_api_contract.py::test_every_tag_change_records_a_named_actor PASSED [ 63%]
+tests/test_e2e_ui.py::test_journey_completed_and_consistent PASSED       [ 72%]
+tests/test_e2e_ui.py::test_all_four_screenshots_exist PASSED             [ 81%]
+tests/test_e2e_ui.py::test_no_console_errors PASSED                      [ 90%]
 tests/test_e2e_ui.py::test_evidence_log_covers_every_requirement PASSED  [100%]
 
-============================= 9 passed in 48.51s ==============================
+============================= 11 passed in 51.18s =============================

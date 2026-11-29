@@ -167,8 +167,13 @@ def filter_companies(
     """Companies that carry EVERY requested tag (AND semantics). Deactivated tags still match."""
     stmt = select(Company).where(Company.deleted_at.is_(None))
     if keyword:
-        like = "%" + keyword.strip() + "%"
-        stmt = stmt.where(Company.name.like(like) | Company.code.like(like))
+        # The keyword is always a bound parameter; wildcards inside it are escaped so that a user
+        # cannot turn the search box into a pattern match (SQLAlchemy still binds the value itself).
+        raw = keyword.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        like = "%" + raw + "%"
+        stmt = stmt.where(
+            Company.name.like(like, escape="\\") | Company.code.like(like, escape="\\")
+        )
     for tag_id in tag_ids:
         sub = (
             select(CompanyTag.company_id)

@@ -33,7 +33,7 @@ docs/checks/          ac-evidence.log / ac-evidence.json（机器可读的逐条
 
 ## 3. 运行
 
-依赖：Python 3.11+、Node 18+（本仓库在 Python 3.11.9 / Node 26 上实测）。
+依赖：Python 3.11+、Node 18+（本仓库在 Python 3.11.9 / Node 26 上实测）。**前端必须先构建**：用例会校验 `frontend/dist/index.html` 存在，缺失时直接退出并提示构建命令——仓库不附带构建产物，测的一定是源码构建出来的包。
 
 ### 3.1 后端
 
@@ -53,7 +53,7 @@ python tools/run_server.py                         # 默认监听 [::1]:8000，�
 cd frontend
 npm install
 npm run typecheck      # tsc --noEmit，strict 模式
-npm run build          # 产物 frontend/dist（仓库已附带一份，便于不装 Node 也能直接跑用例）
+npm run build          # 产物 frontend/dist；Python 用例依赖它，必须先构建
 npm run dev            # 本地开发，/api 反向代理到 API_ORIGIN（默认 http://[::1]:8000）
 ```
 
@@ -71,7 +71,7 @@ TEST_DB_URL=postgresql+psycopg://<用户>:<口令>@<主机>:5432/<测试库>\
   python -m pytest -v
 ```
 
-实测（兼容的 PostgreSQL 15.19 实例、独立 schema）：`9 passed in 48.51s`，日志见
+实测（兼容的 PostgreSQL 15.19 实例、独立 schema）：`11 passed in 51.18s`，日志见
 `docs/checks/test-run-postgres.log`。该轮浏览器、接口、数据库全部走 PostgreSQL，未做任何方言分支。
 
 不设 `TEST_DB_URL` 时，用例退化为一次性的 SQLite 文件（pytest 临时目录），保证没有数据库服务时也能离线跑完；
@@ -91,8 +91,8 @@ TEST_DB_URL=postgresql+psycopg://<用户>:<口令>@<主机>:5432/<测试库>\
 ## 4. 测试
 
 ```bash
-cd frontend && npm run build        # 用例会校验前端产物存在
-cd .. && python -m pytest -q        # 全部 9 条用例
+cd frontend && npm install && npm run build   # 用例会校验前端产物存在，缺失即退出
+cd .. && python -m pytest -q        # 全部 11 条用例
 python -m pytest tests/test_api_contract.py -q   # 只跑接口契约
 python -m pytest tests/test_e2e_ui.py -q         # 只跑端到端旅程（含截图）
 ```
@@ -101,15 +101,16 @@ python -m pytest tests/test_e2e_ui.py -q         # 只跑端到端旅程（含�
 
 * `tests/conftest.py` 在空闲端口上以子进程启动**真实** uvicorn（临时 SQLite + 真实前端产物），
   用例并不 mock 应用本身；`baseline` fixture 会把库恢复到文档化基线（标签字典 v1 + 20 家企业 + 初始打标）。
-* `tests/test_api_contract.py`：5 条接口契约用例，覆盖播种基线、组合筛选 AND 语义、移除标签后总量下降、
-  时间线操作人与前后值、停用标签不再可选但历史仍可读。
+* `tests/test_api_contract.py`：7 条接口契约用例，覆盖播种基线、组合筛选 AND 语义、移除标签后总量下降、
+  时间线操作人与前后值、停用标签不再可选但历史仍可读，以及两条安全反向对照（关键词里的 `%`/`_` 被当作普通字符、
+  任何时间线条目都必须有操作人与可读的前后值）。
 * `tests/e2e_flow.py` + `tests/test_e2e_ui.py`：一条用户旅程（勾选 3 家 → 批量打标 → 组合筛选 → 移除 1 家 →
   看时间线 → 停用标签 → 复选打标入口），旅程期间按 1440×900、2 倍像素密度截 6 张图。
 * 用例把结果写成 `docs/checks/ac-evidence.log`（5 列：`AC编号｜状态项｜期望值｜实测值｜证据文件`，竖线为全角 `｜`）
   与 `docs/checks/ac-evidence.json`（同批数据，另带 `pass` 布尔与记录时间），两条路径可用 `SHOT_DIR` / `CHECK_DIR` 环境变量改写。
   `ac-evidence.json` 中 16 条断言的 `pass` 全部为 `true`；只要有一条不一致，`journey` fixture 会在收尾时直接失败。
 
-实测：`9 passed in 24.08s`（Python 3.11.9 / Chromium 1248 / SQLite）；`tools/migrate.py` 二次执行为 `migrations applied: 0`，`python -m app.cli seed` 二次执行为 `{"tags": 0, "companies": 0, "assignments": 0}`，即两者都幂等。
+实测：`11 passed in 25.68s`（Python 3.11.9 / Chromium 1248 / SQLite）；`tools/migrate.py` 二次执行为 `migrations applied: 0`，`python -m app.cli seed` 二次执行为 `{"tags": 0, "companies": 0, "assignments": 0}`，即两者都幂等。
 
 ## 5. 与外部系统的对接点（mock 说明）
 
@@ -142,8 +143,8 @@ python -m pytest tests/test_e2e_ui.py -q         # 只跑端到端旅程（含�
 | `docs/screenshots/06-bulk-select-after-deactivate.png` | 停用后：批量打标下拉里已经没有「场地」 |
 | `docs/checks/ac-evidence.log` | 16 行逐条断言（AC编号｜状态项｜期望值｜实测值｜证据文件），每条期望值与实测值一致 |
 | `docs/checks/ac-evidence.json` | 同 16 条断言的 JSON 形式，每条 `pass` 均为 `true` |
-| `docs/checks/test-run.log` | `python -m pytest -v` 的完整输出（SQLite 兜底路径），9 条用例逐条 PASSED |
-| `docs/checks/test-run-postgres.log` | `TEST_DB_URL` 指向 PostgreSQL 时的同一套用例输出，9 条用例逐条 PASSED |
+| `docs/checks/test-run.log` | `python -m pytest -v` 的完整输出（SQLite 兜底路径），11 条用例逐条 PASSED |
+| `docs/checks/test-run-postgres.log` | `TEST_DB_URL` 指向 PostgreSQL 时的同一套用例输出，11 条用例逐条 PASSED |
 | `docs/checks/server-boot.log` | 服务冷启动后 7 条探针的真实输出（健康检查、字典、带筛选与不带筛选的列表、页面、SQLite 落盘） |
 ## 8. 复现步骤与预期输出（离线、确定性）
 
@@ -251,6 +252,6 @@ seq=7 server process stopped after the probes
 
 ## 9. 一次完整复现的直接入口
 
-若只想看结论：`docs/checks/test-run.log`（9 条 PASSED）、`docs/checks/server-boot.log`（7 条探针）、
+若只想看结论：`docs/checks/test-run.log`（11 条 PASSED）、`docs/checks/server-boot.log`（7 条探针）、
 `docs/checks/ac-evidence.log`（16 条断言）、`docs/screenshots/`（6 张图）。若想亲手复现，按第 8 节的编号命令
 依次执行即可，全部离线、无账号、结果确定。
