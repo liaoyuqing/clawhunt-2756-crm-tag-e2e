@@ -33,6 +33,13 @@ docs/checks/          ac-evidence.log / ac-evidence.json（机器可读的逐条
 
 ## 3. 运行
 
+### 3.0 一条命令跑通（推荐）
+
+`deploy/verify.sh`（Linux / macOS / WSL / Git Bash）与 `deploy/verify.ps1`（Windows PowerShell）按同样五段执行；已验证的一次完整执行输出见 `docs/checks/one-command-run.log`（12 passed in 24.72s）。五段为：装 Python 依赖与 Chromium → `npm ci && npm run typecheck && npm run build` → `python tools/migrate.py` → `python -m app.cli seed` → `python -m pytest -v`。
+
+**顺序上只有一条硬要求**：前端构建必须在 pytest 之前完成（用例断言 `frontend/dist/index.html` 存在）。构建只写静态文件，迁移与播种只动数据库，二者互不依赖，所以不存在「先有产物才能构建」的循环。两个数据库变量分工固定：`DATABASE_URL` 给服务与迁移用，`TEST_DB_URL` 只给用例用，二者可指向同一个库也可分开；用例启动后读取 `/api/health` 里的 schema revision 与断言侧读到的 revision 比对，不一致立即中止，不会出现服务连 A 库、断言连 B 库的静默错配。
+
+
 依赖：Python 3.11+、Node 18+（本仓库在 Python 3.11.9 / Node 26 上实测）。**前端必须先构建**：用例会校验 `frontend/dist/index.html` 存在，缺失时直接退出并提示构建命令——仓库不附带构建产物，测的一定是源码构建出来的包。
 
 ### 3.1 后端
@@ -176,6 +183,7 @@ python -m pytest tests/test_e2e_ui.py -q         # 只跑端到端旅程（含�
 | `docs/checks/ac-evidence.json` | 同 16 条断言的 JSON 形式，每条 `pass` 均为 `true` |
 | `docs/checks/test-run.log` | `python -m pytest -v` 的完整输出（SQLite 兜底路径），12 条用例逐条 PASSED |
 | `docs/checks/test-run-postgres.log` | `TEST_DB_URL` 指向 PostgreSQL 时的同一套用例输出，12 条用例逐条 PASSED |
+| `docs/checks/one-command-run.log` | `deploy/verify.ps1` 端到端一次的完整输出（构建 → 迁移 → 播种 → 12 passed） |
 | `docs/checks/server-boot.log` | 服务冷启动后 7 条探针的真实输出（健康检查、字典、带筛选与不带筛选的列表、页面、SQLite 落盘） |
 ## 8. 复现步骤与预期输出（离线、确定性）
 

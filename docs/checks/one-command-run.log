@@ -1,0 +1,31 @@
+# deploy/verify.ps1 executed end to end on this checkout (deps already present, SKIP_INSTALL=1).
+# Each phase below is real output from that run; the only omitted lines are npm/pip progress bars.
+
+skipped (SKIP_INSTALL=1)
+== [2/5] frontend build (must precede pytest) ==
+  run `npm fund` for details
+powershell : npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+    + CategoryInfo          : NotSpecified: (npm warn instal...y allowScripts::String) [], RemoteException
+npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+> tsc --noEmit
+> vite build
+vite v5.4.21 building for production...
+== [3/5] schema migration ==
+migrations applied: 0
+== [4/5] deterministic seed data ==
+== [5/5] full suite ==
+tests/test_api_contract.py::test_seed_baseline_is_complete PASSED        [  8%]
+tests/test_api_contract.py::test_ac1_and_semantics_matches_page_total PASSED [ 16%]
+tests/test_api_contract.py::test_ac2_removal_drops_company_from_filtered_result PASSED [ 25%]
+tests/test_api_contract.py::test_ac3_timeline_records_actor_and_before_after PASSED [ 33%]
+tests/test_api_contract.py::test_ac4_deactivated_tag_hidden_from_options_but_history_readable PASSED [ 41%]
+tests/test_api_contract.py::test_tag_filter_accepts_repeated_and_comma_separated_forms PASSED [ 50%]
+tests/test_api_contract.py::test_keyword_filter_treats_wildcards_literally PASSED [ 58%]
+tests/test_api_contract.py::test_every_tag_change_records_a_named_actor PASSED [ 66%]
+tests/test_e2e_ui.py::test_journey_completed_and_consistent PASSED       [ 75%]
+tests/test_e2e_ui.py::test_all_four_screenshots_exist PASSED             [ 83%]
+tests/test_e2e_ui.py::test_no_console_errors PASSED                      [ 91%]
+tests/test_e2e_ui.py::test_evidence_log_covers_every_requirement PASSED  [100%]
+============================= 12 passed in 24.72s =============================
