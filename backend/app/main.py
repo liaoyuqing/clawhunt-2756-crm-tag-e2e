@@ -9,14 +9,16 @@ from fastapi.staticfiles import StaticFiles
 
 from .api import router
 from .config import load_settings
-from .db import SessionLocal, create_all
+from .db import SessionLocal, engine
+from .migrations_runner import apply_migrations
 from .seed import needs_seed, seed
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = load_settings()
-    create_all()
+    # Same schema path as tools/migrate.py and the CLI: no divergence between manual and test runs.
+    apply_migrations(engine)
     if settings.seed_on_startup:
         with SessionLocal() as session:
             if needs_seed(session):

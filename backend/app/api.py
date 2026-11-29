@@ -56,7 +56,11 @@ def _company_out(session: Session, company: Company) -> schemas.CompanyOut:
 
 @router.get("/health")
 def health() -> dict:
-    return {"ok": True}
+    """Liveness probe; the schema revision proves which database this process actually holds open."""
+    from .db import engine
+    from .migrations_runner import current_revision
+
+    return {"ok": True, "app": "crm-companies-workbench", "schema": current_revision(engine)}
 
 
 @router.get("/crm/tag-groups")

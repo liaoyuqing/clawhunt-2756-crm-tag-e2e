@@ -40,7 +40,7 @@ docs/checks/          ac-evidence.log / ac-evidence.json（机器可读的逐条
 ```bash
 python -m venv .venv
 .venv/bin/pip install -r requirements.txt          # Windows: .venv\Scripts\pip install -r requirements.txt
-python tools/migrate.py                            # 建表（0001_initial + 0002_timeline_index）
+python tools/migrate.py                            # 建表：apply 0001_initial / 0002_timeline_index
 python -m app.cli seed                             # 标签字典 v1 + 20 家企业（幂等，可重复执行）
 python tools/run_server.py                         # 默认监听 [::1]:8000，见 APP_HOST / APP_PORT
 ```
@@ -96,7 +96,7 @@ python -m pytest tests/test_e2e_ui.py -q         # 只跑端到端旅程（含�
   与 `docs/checks/ac-evidence.json`（同批数据，另带 `pass` 布尔与记录时间），两条路径可用 `SHOT_DIR` / `CHECK_DIR` 环境变量改写。
   `ac-evidence.json` 中 16 条断言的 `pass` 全部为 `true`；只要有一条不一致，`journey` fixture 会在收尾时直接失败。
 
-实测：`9 passed in 21.49s`（Python 3.11.9 / Chromium 1248 / SQLite）；`tools/migrate.py` 二次执行为 `migrations applied: 0`，`python -m app.cli seed` 二次执行为 `{"tags": 0, "companies": 0, "assignments": 0}`，即两者都幂等。
+实测：`9 passed in 26.64s`（Python 3.11.9 / Chromium 1248 / SQLite）；`tools/migrate.py` 二次执行为 `migrations applied: 0`，`python -m app.cli seed` 二次执行为 `{"tags": 0, "companies": 0, "assignments": 0}`，即两者都幂等。
 
 ## 5. 与外部系统的对接点（mock 说明）
 
@@ -176,38 +176,45 @@ tests/test_e2e_ui.py::test_all_four_screenshots_exist PASSED             [ 77%]
 tests/test_e2e_ui.py::test_no_console_errors PASSED                      [ 88%]
 tests/test_e2e_ui.py::test_evidence_log_covers_every_requirement PASSED  [100%]
 
-============================= 9 passed in 21.59s ==============================
+============================= 9 passed in 26.64s ==============================
 ```
 
 ### 8.1 浏览器如何连到真实后端
 
-`tests/conftest.py` 的 `base_url` fixture 是确定性复现的核心，它按固定顺序做四件事：
+`tests/conftest.py` 的 `base_url` fixture 是确定性复现的核心，顺序固定：
 
-1. 在 `tmp_path_factory` 给出的**临时目录**里建一个全新的 SQLite 文件，通过 `DATABASE_URL` 传给被测进程；
-   每次运行都是干净库，不存在「上一轮残留导致这次变绿」的可能。同一份 `DATABASE_URL` 也写回宿主进程，
-   断言用的 SQLAlchemy 会话与被测进程连的是同一个库。
-2. 用 `socket.bind((LOOPBACK, 0))` 取一个**空闲端口**，把 `APP_STATIC_DIR` 指向 `frontend/dist`，
-   以子进程方式 `python -m uvicorn app.main:app --host ::1 --port <空闲端口>` 起**真实**服务，
-   而不是 TestClient 或页面桩。
-3. 轮询 `GET /api/health` 直到返回 200（上限 45 秒），确认服务真的起来了才把地址交给用例；
-   随后 Playwright 用 `chromium.launch()` 无头打开 `http://[<loopback>]:<端口>/crm/companies`，
-   页面、接口、数据库三者都是活的。
-4. 用例结束后终止子进程并回收端口，不留后台服务。
+1. 在 `tmp_path_factory` 给出的**临时目录**里建一个全新的 SQLite 文件路径，通过 `DATABASE_URL` 传给被测进程；
+   每次运行都是干净库。
+2. 以 `socket.bind((::1, 0))` 向操作系统**临时申请**一个空闲端口，随即把该端口交给要启动的服务；
+   若在启动窗口内被别的进程抢走（`/api/health` 在 60 秒内不应答），fixture 会换一个端口重试，最多 8 次，
+   而不是无限占着一个固定端口——因此不存在「固定端口被占用导致整轮失败」的情况。
+3. 以子进程方式启动**真实**服务：`python -m uvicorn app.main:app --host ::1 --port <端口>`，
+   `APP_STATIC_DIR` 指向 `frontend/dist`。不用 TestClient、不用页面桩。
+4. 就绪判定不是 `sleep`，而是轮询 `GET /api/health` 直到返回 200 **且** `app` 字段等于本仓库的应用名，
+   由此排除「端口上恰好是别人的服务」这种假绿。
+5. 服务应答的 `schema` 字段（当前为 `0002_timeline_index`）会与本进程按同一 `DATABASE_URL` 读到的迁移版本比对；
+   两者不一致就直接报错中止，避免「服务连 A 库、断言连 B 库」这类静默错配。
+6. Playwright 用 `chromium.launch()` 无头打开该基址下的 `/crm/companies`，浏览器、接口、数据库三者都是活的。
+7. 用例结束后终止子进程并回收端口，不留后台服务。
 
-服务自身在启动时（`backend/app/main.py` 的 lifespan）执行 `create_all()` 与幂等播种，因此即便不跑迁移脚本，
-服务也能自解释地把库建好；`APP_SEED_ON_STARTUP=0` 可关闭该行为。
+**只有一条建表路径**。`backend/app/migrations_runner.py::apply_migrations()` 是唯一的 schema 入口，
+被三处共用：服务启动（`backend/app/main.py` 的 lifespan）、运维命令 `python tools/migrate.py`、以及测试 fixture。
+因此 README 里「先 migrate 再 seed」的手工步骤与用例自动建库走的是同一段代码、同一批 revision，
+不存在两套 schema 定义。`create_all()` 仅保留给临时脚本兜底，生产路径不依赖它。
+
+服务启动时是否播种由 `APP_SEED_ON_STARTUP` 控制（默认开）：库里没有企业数据才播种，因此重复启动不会产生重复行。
 
 ### 8.2 实测的服务启动与接口探针
 
 `docs/checks/server-boot.log` 是同一套代码在固定端口上冷启动后逐个探针的输出，可直接对照：
 
 ```
-seq=1 GET /api/health -> HTTP 200 body={"ok":true}
+seq=1 GET /api/health -> HTTP 200 body={"ok":true,"app":"crm-companies-workbench","schema":"0002_timeline_index"}
 seq=2 GET /api/crm/tag-groups -> HTTP 200 groups=3 tags=9
 seq=3 GET /api/crm/companies with one tag -> HTTP 200 total=4 items=4 applied_tags=1
 seq=4 GET /api/crm/companies -> HTTP 200 total=20
 seq=5 GET /crm/companies -> HTTP 200 bytes=403 SPA root present=true
-seq=6 sqlite file written by the server run bytes=135168
+seq=6 sqlite file written by the server run bytes=147456
 seq=7 server process stopped after the probes
 ```
 
@@ -215,11 +222,12 @@ seq=7 server process stopped after the probes
 
 | 风险 | 处理 |
 | --- | --- |
-| 端口冲突 | 每次运行动态取空闲端口，不用固定 8000 |
-| 数据残留 | 每次运行新建临时 SQLite 文件，`baseline` fixture 再清空时间线/关联并恢复到文档化基线 |
+| 端口冲突 | 每次运行动态申请空闲端口，并校验应答方是本应用；最长 60 秒不应答则换端口重试（最多 8 次），不用固定端口 |
+| 数据残留 | 每次运行新建临时 SQLite 文件；`baseline` fixture 再清空时间线与关联、把标签全部置回启用，然后重播种子数据 |
 | 时序抖动 | 服务就绪用 `/api/health` 轮询而非 `sleep`；页面交互全部走 Playwright 的可操作性等待 |
 | 语言与时区 | 浏览器 context 固定 `locale=zh-CN`，断言比对中文文案 |
 | 截图不一致 | viewport 固定 1440×900、`device_scale_factor=2`，每轮重写同一组文件名 |
+| 库错配 | 健康检查回传 `schema` 迁移版本，与断言侧读到的版本不一致立即中止 |
 | 外部依赖 | 零外网调用、零第三方服务；S2-CRM 与 S2-TAX 的 seam 见第 5 节 |
 | 失败定位 | 用例把逐条断言写进 `docs/checks/ac-evidence.log`；pytest 直接给出失败的行号与期望/实测 |
 
