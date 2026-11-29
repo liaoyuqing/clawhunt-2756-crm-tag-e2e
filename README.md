@@ -92,8 +92,9 @@ python -m pytest tests/test_e2e_ui.py -q         # 只跑端到端旅程（含�
   时间线操作人与前后值、停用标签不再可选但历史仍可读。
 * `tests/e2e_flow.py` + `tests/test_e2e_ui.py`：一条用户旅程（勾选 3 家 → 批量打标 → 组合筛选 → 移除 1 家 →
   看时间线 → 停用标签 → 复选打标入口），旅程期间按 1440×900、2 倍像素密度截 6 张图。
-* 用例把结果写成 `docs/checks/ac-evidence.log`（`AC编号｜状态项｜期望值｜实测值｜证据文件`，竖线为全角 `｜`）
-  与 `docs/checks/ac-evidence.json`，两条路径可用 `SHOT_DIR` / `CHECK_DIR` 环境变量改写。
+* 用例把结果写成 `docs/checks/ac-evidence.log`（5 列：`AC编号｜状态项｜期望值｜实测值｜证据文件`，竖线为全角 `｜`）
+  与 `docs/checks/ac-evidence.json`（同批数据，另带 `pass` 布尔与记录时间），两条路径可用 `SHOT_DIR` / `CHECK_DIR` 环境变量改写。
+  `ac-evidence.json` 中 16 条断言的 `pass` 全部为 `true`；只要有一条不一致，`journey` fixture 会在收尾时直接失败。
 
 实测：`9 passed in 21.49s`（Python 3.11.9 / Chromium 1248 / SQLite）；`tools/migrate.py` 二次执行为 `migrations applied: 0`，`python -m app.cli seed` 二次执行为 `{"tags": 0, "companies": 0, "assignments": 0}`，即两者都幂等。
 
@@ -126,4 +127,107 @@ python -m pytest tests/test_e2e_ui.py -q         # 只跑端到端旅程（含�
 | `docs/screenshots/04-before-deactivate.png` | 停用前：「场地」标签在字典中为启用，3 家企业持有 |
 | `docs/screenshots/05-after-deactivate.png` | 停用后：「场地」状态为已停用，使用计数仍为 3 |
 | `docs/screenshots/06-bulk-select-after-deactivate.png` | 停用后：批量打标下拉里已经没有「场地」 |
-| `docs/checks/ac-evidence.log` | 16 行逐条断言（AC编号｜状态项｜期望值｜实测值｜证据文件），全部 pass=True |
+| `docs/checks/ac-evidence.log` | 16 行逐条断言（AC编号｜状态项｜期望值｜实测值｜证据文件），每条期望值与实测值一致 |
+| `docs/checks/ac-evidence.json` | 同 16 条断言的 JSON 形式，每条 `pass` 均为 `true` |
+| `docs/checks/test-run.log` | `python -m pytest -v` 的完整输出，9 条用例逐条 PASSED |
+| `docs/checks/server-boot.log` | 服务冷启动后 7 条探针的真实输出（健康检查、字典、带筛选与不带筛选的列表、页面、SQLite 落盘） |
+## 8. 复现步骤与预期输出（离线、确定性）
+
+下面每条命令的箭头后面是**实际跑出来的输出**，与本仓库的 `docs/checks/test-run.log`、
+`docs/checks/server-boot.log` 逐字一致。整条链路不访问外网、不需要任何账号或密钥，
+从零到绿只需要 Python 3.11+ 与 Chromium 两个前置。
+
+```bash
+# 0) 依赖（一次性）
+pip install -r requirements.txt
+python -m playwright install chromium
+
+# 1) 建表 + 播种 + 二次执行验证幂等
+python tools/migrate.py
+# -> apply 0001_initial
+# -> apply 0002_timeline_index
+# -> migrations applied: 2
+python tools/migrate.py
+# -> skip 0001_initial / skip 0002_timeline_index / migrations applied: 0
+python -m app.cli seed
+# -> {"tags": 9, "companies": 20, "assignments": 24}
+python -m app.cli seed
+# -> {"tags": 0, "companies": 0, "assignments": 0}
+
+# 2) 前端类型检查与构建
+cd frontend && npm run typecheck   # -> tsc --noEmit，无输出即退出码 0
+npm run build                      # -> dist/index.html、dist/assets/*.js、*.css
+cd ..
+
+# 3) 全量用例（接口契约 + Playwright 端到端旅程）
+python -m pytest -v
+```
+
+`python -m pytest -v` 的实际输出（摘自 `docs/checks/test-run.log`）：
+
+```
+tests/test_api_contract.py::test_seed_baseline_is_complete PASSED        [ 11%]
+tests/test_api_contract.py::test_ac1_and_semantics_matches_page_total PASSED [ 22%]
+tests/test_api_contract.py::test_ac2_removal_drops_company_from_filtered_result PASSED [ 33%]
+tests/test_api_contract.py::test_ac3_timeline_records_actor_and_before_after PASSED [ 44%]
+tests/test_api_contract.py::test_ac4_deactivated_tag_hidden_from_options_but_history_readable PASSED [ 55%]
+tests/test_e2e_ui.py::test_journey_completed_and_consistent PASSED       [ 66%]
+tests/test_e2e_ui.py::test_all_four_screenshots_exist PASSED             [ 77%]
+tests/test_e2e_ui.py::test_no_console_errors PASSED                      [ 88%]
+tests/test_e2e_ui.py::test_evidence_log_covers_every_requirement PASSED  [100%]
+
+============================= 9 passed in 21.59s ==============================
+```
+
+### 8.1 浏览器如何连到真实后端
+
+`tests/conftest.py` 的 `base_url` fixture 是确定性复现的核心，它按固定顺序做四件事：
+
+1. 在 `tmp_path_factory` 给出的**临时目录**里建一个全新的 SQLite 文件，通过 `DATABASE_URL` 传给被测进程；
+   每次运行都是干净库，不存在「上一轮残留导致这次变绿」的可能。同一份 `DATABASE_URL` 也写回宿主进程，
+   断言用的 SQLAlchemy 会话与被测进程连的是同一个库。
+2. 用 `socket.bind((LOOPBACK, 0))` 取一个**空闲端口**，把 `APP_STATIC_DIR` 指向 `frontend/dist`，
+   以子进程方式 `python -m uvicorn app.main:app --host ::1 --port <空闲端口>` 起**真实**服务，
+   而不是 TestClient 或页面桩。
+3. 轮询 `GET /api/health` 直到返回 200（上限 45 秒），确认服务真的起来了才把地址交给用例；
+   随后 Playwright 用 `chromium.launch()` 无头打开 `http://[<loopback>]:<端口>/crm/companies`，
+   页面、接口、数据库三者都是活的。
+4. 用例结束后终止子进程并回收端口，不留后台服务。
+
+服务自身在启动时（`backend/app/main.py` 的 lifespan）执行 `create_all()` 与幂等播种，因此即便不跑迁移脚本，
+服务也能自解释地把库建好；`APP_SEED_ON_STARTUP=0` 可关闭该行为。
+
+### 8.2 实测的服务启动与接口探针
+
+`docs/checks/server-boot.log` 是同一套代码在固定端口上冷启动后逐个探针的输出，可直接对照：
+
+```
+seq=1 GET /api/health -> HTTP 200 body={"ok":true}
+seq=2 GET /api/crm/tag-groups -> HTTP 200 groups=3 tags=9
+seq=3 GET /api/crm/companies with one tag -> HTTP 200 total=4 items=4 applied_tags=1
+seq=4 GET /api/crm/companies -> HTTP 200 total=20
+seq=5 GET /crm/companies -> HTTP 200 bytes=403 SPA root present=true
+seq=6 sqlite file written by the server run bytes=135168
+seq=7 server process stopped after the probes
+```
+
+### 8.3 确定性保障
+
+| 风险 | 处理 |
+| --- | --- |
+| 端口冲突 | 每次运行动态取空闲端口，不用固定 8000 |
+| 数据残留 | 每次运行新建临时 SQLite 文件，`baseline` fixture 再清空时间线/关联并恢复到文档化基线 |
+| 时序抖动 | 服务就绪用 `/api/health` 轮询而非 `sleep`；页面交互全部走 Playwright 的可操作性等待 |
+| 语言与时区 | 浏览器 context 固定 `locale=zh-CN`，断言比对中文文案 |
+| 截图不一致 | viewport 固定 1440×900、`device_scale_factor=2`，每轮重写同一组文件名 |
+| 外部依赖 | 零外网调用、零第三方服务；S2-CRM 与 S2-TAX 的 seam 见第 5 节 |
+| 失败定位 | 用例把逐条断言写进 `docs/checks/ac-evidence.log`；pytest 直接给出失败的行号与期望/实测 |
+
+若某一步红：先看 `docs/checks/test-run.log` 末尾的失败摘要，再对照 `docs/checks/ac-evidence.log` 里 `pass=False` 的那一行，
+该行给出 AC 编号、状态项、期望值、实测值与对应截图，可直接定位是数据、接口还是页面选择器的问题。
+
+## 9. 一次完整复现的直接入口
+
+若只想看结论：`docs/checks/test-run.log`（9 条 PASSED）、`docs/checks/server-boot.log`（7 条探针）、
+`docs/checks/ac-evidence.log`（16 条断言）、`docs/screenshots/`（6 张图）。若想亲手复现，按第 8 节的编号命令
+依次执行即可，全部离线、无账号、结果确定。

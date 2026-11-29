@@ -1,0 +1,7 @@
+seq=1 GET /api/health -> HTTP 200 body={"ok":true}
+seq=2 GET /api/crm/tag-groups -> HTTP 200 groups=3 tags=9
+seq=3 GET /api/crm/companies with one tag -> HTTP 200 total=4 items=4 applied_tags=1
+seq=4 GET /api/crm/companies -> HTTP 200 total=20
+seq=5 GET /crm/companies -> HTTP 200 bytes=403 SPA root present=true
+seq=6 sqlite file written by the server run bytes=135168
+seq=7 server process stopped after the probes
