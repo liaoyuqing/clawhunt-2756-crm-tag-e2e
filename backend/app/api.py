@@ -12,6 +12,12 @@ from .models import Company, CompanyTag, TagDefinition, TimelineEvent, utcnow
 
 router = APIRouter(prefix="/api")
 
+def join_names(values: list | None) -> str:
+    """Render a stored before/after value list the way the operator reads it: 人工智能、高端装备."""
+    names = [str(v) for v in (values or [])]
+    return "、".join(names) if names else "空"
+
+
 GROUP_LABELS = {
     "industry_direction": "产业方向",
     "need_type": "需求类型",
@@ -155,6 +161,8 @@ def company_timeline(
                 tag_name=e.tag_name,
                 before_value=e.before_value or [],
                 after_value=e.after_value or [],
+                before_text=join_names(e.before_value),
+                after_text=join_names(e.after_value),
                 summary=e.summary,
                 occurred_at=e.occurred_at,
             ).model_dump()

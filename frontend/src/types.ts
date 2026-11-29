@@ -44,6 +44,8 @@ export interface TimelineEvent {
   tag_name: string;
   before_value: string[];
   after_value: string[];
+  before_text: string;
+  after_text: string;
   summary: string;
   occurred_at: string;
 }

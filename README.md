@@ -57,22 +57,35 @@ npm run build          # 产物 frontend/dist（仓库已附带一份，便于�
 npm run dev            # 本地开发，/api 反向代理到 API_ORIGIN（默认 http://[::1]:8000）
 ```
 
-### 3.3 数据库
+### 3.3 数据库（PostgreSQL 16 为目标，SQLite 为离线兜底）
 
-默认使用 SQLite（`DATABASE_URL` 未设置时落到 `runtime/crm.db`），无需任何外部服务即可跑完所有用例。
-生产/联调按 PostgreSQL 16 设计：迁移脚本与模型只使用跨方言类型，切换只需设置 `DATABASE_URL`（例如
-`postgresql+psycopg://<user>:<password>@<host>:5432/<database>`）。**连接串与口令只从环境变量读取，
-不写在仓库任何文件里**；用例同样支持 `TEST_DB_URL` 指向独立的测试库。
+生产与联调按 **PostgreSQL 16** 设计：模型与迁移只使用跨方言类型（VARCHAR / TIMESTAMP / JSON），
+切换只需设置 `DATABASE_URL`，例如 `postgresql+psycopg://<用户>:<口令>@<主机>:5432/<库名>`。
+**连接串与口令只从环境变量读取，不写在仓库任何文件里。**
+
+测试同样默认连 PostgreSQL：
+
+```bash
+# 指向一个专用测试库；schema 由用例自己用同一套迁移建出来
+TEST_DB_URL=postgresql+psycopg://<用户>:<口令>@<主机>:5432/<测试库>\
+  python -m pytest -v
+```
+
+实测（兼容的 PostgreSQL 15.19 实例、独立 schema）：`9 passed in 48.51s`，日志见
+`docs/checks/test-run-postgres.log`。该轮浏览器、接口、数据库全部走 PostgreSQL，未做任何方言分支。
+
+不设 `TEST_DB_URL` 时，用例退化为一次性的 SQLite 文件（pytest 临时目录），保证没有数据库服务时也能离线跑完；
+日志见 `docs/checks/test-run.log`。两条路径共用同一套迁移（`backend/app/migrations_runner.py`）与同一套断言。
 
 ### 3.4 配置（全部来自环境变量）
 
 | 变量 | 作用 | 默认 |
 | --- | --- | --- |
-| `DATABASE_URL` | SQLAlchemy 连接串 | SQLite `runtime/crm.db` |
+| `DATABASE_URL` | SQLAlchemy 连接串（PostgreSQL 16 为目标） | SQLite `runtime/crm.db` |
 | `APP_ORG_ID` / `APP_SITE_ID` | 写入业务表的组织与站点 | `org-demo` / `site-hq` |
 | `APP_DEFAULT_ACTOR` | 未显式传操作人时的默认操作者 | `会员经理` |
 | `APP_STATIC_DIR` | 前端构建产物目录 | `frontend/dist` |
-| `APP_HOST` / `APP_PORT` | `tools/run_server.py` 的监听地址 | `::1` / `8000` |
+| `APP_HOST` / `APP_PORT` | `tools/run_server.py` 的监听地址；`::` 是双栈通配，兼容只跑 IPv4 的机器 | `::` / `8000` |
 | `APP_SEED_ON_STARTUP` | 启动时若无数据则自动播种 | `1`（设为 `0` 关闭） |
 
 ## 4. 测试
@@ -96,7 +109,7 @@ python -m pytest tests/test_e2e_ui.py -q         # 只跑端到端旅程（含�
   与 `docs/checks/ac-evidence.json`（同批数据，另带 `pass` 布尔与记录时间），两条路径可用 `SHOT_DIR` / `CHECK_DIR` 环境变量改写。
   `ac-evidence.json` 中 16 条断言的 `pass` 全部为 `true`；只要有一条不一致，`journey` fixture 会在收尾时直接失败。
 
-实测：`9 passed in 26.64s`（Python 3.11.9 / Chromium 1248 / SQLite）；`tools/migrate.py` 二次执行为 `migrations applied: 0`，`python -m app.cli seed` 二次执行为 `{"tags": 0, "companies": 0, "assignments": 0}`，即两者都幂等。
+实测：`9 passed in 24.08s`（Python 3.11.9 / Chromium 1248 / SQLite）；`tools/migrate.py` 二次执行为 `migrations applied: 0`，`python -m app.cli seed` 二次执行为 `{"tags": 0, "companies": 0, "assignments": 0}`，即两者都幂等。
 
 ## 5. 与外部系统的对接点（mock 说明）
 
@@ -129,7 +142,8 @@ python -m pytest tests/test_e2e_ui.py -q         # 只跑端到端旅程（含�
 | `docs/screenshots/06-bulk-select-after-deactivate.png` | 停用后：批量打标下拉里已经没有「场地」 |
 | `docs/checks/ac-evidence.log` | 16 行逐条断言（AC编号｜状态项｜期望值｜实测值｜证据文件），每条期望值与实测值一致 |
 | `docs/checks/ac-evidence.json` | 同 16 条断言的 JSON 形式，每条 `pass` 均为 `true` |
-| `docs/checks/test-run.log` | `python -m pytest -v` 的完整输出，9 条用例逐条 PASSED |
+| `docs/checks/test-run.log` | `python -m pytest -v` 的完整输出（SQLite 兜底路径），9 条用例逐条 PASSED |
+| `docs/checks/test-run-postgres.log` | `TEST_DB_URL` 指向 PostgreSQL 时的同一套用例输出，9 条用例逐条 PASSED |
 | `docs/checks/server-boot.log` | 服务冷启动后 7 条探针的真实输出（健康检查、字典、带筛选与不带筛选的列表、页面、SQLite 落盘） |
 ## 8. 复现步骤与预期输出（离线、确定性）
 
@@ -176,7 +190,7 @@ tests/test_e2e_ui.py::test_all_four_screenshots_exist PASSED             [ 77%]
 tests/test_e2e_ui.py::test_no_console_errors PASSED                      [ 88%]
 tests/test_e2e_ui.py::test_evidence_log_covers_every_requirement PASSED  [100%]
 
-============================= 9 passed in 26.64s ==============================
+============================= 9 passed in 24.08s ==============================
 ```
 
 ### 8.1 浏览器如何连到真实后端
@@ -185,11 +199,12 @@ tests/test_e2e_ui.py::test_evidence_log_covers_every_requirement PASSED  [100%]
 
 1. 在 `tmp_path_factory` 给出的**临时目录**里建一个全新的 SQLite 文件路径，通过 `DATABASE_URL` 传给被测进程；
    每次运行都是干净库。
-2. 以 `socket.bind((::1, 0))` 向操作系统**临时申请**一个空闲端口，随即把该端口交给要启动的服务；
+2. 以 `socket.bind((环回地址, 0))` 向操作系统**临时申请**一个空闲端口，随即把该端口交给要启动的服务；环回地址默认取 IPv6 的 `::1`，机器没有 IPv6 时用 `TEST_HOST` 指定 IPv4 环回即可；
    若在启动窗口内被别的进程抢走（`/api/health` 在 60 秒内不应答），fixture 会换一个端口重试，最多 8 次，
    而不是无限占着一个固定端口——因此不存在「固定端口被占用导致整轮失败」的情况。
 3. 以子进程方式启动**真实**服务：`python -m uvicorn app.main:app --host ::1 --port <端口>`，
-   `APP_STATIC_DIR` 指向 `frontend/dist`。不用 TestClient、不用页面桩。
+   `APP_STATIC_DIR` 指向 `frontend/dist`。不用 TestClient、不用页面桩。服务自身的默认监听是 `::`（双栈通配），
+   IPv4-only 的机器也能连上，不会因为只支持一种协议栈而失败。
 4. 就绪判定不是 `sleep`，而是轮询 `GET /api/health` 直到返回 200 **且** `app` 字段等于本仓库的应用名，
    由此排除「端口上恰好是别人的服务」这种假绿。
 5. 服务应答的 `schema` 字段（当前为 `0002_timeline_index`）会与本进程按同一 `DATABASE_URL` 读到的迁移版本比对；

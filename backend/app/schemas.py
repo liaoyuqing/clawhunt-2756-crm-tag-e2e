@@ -64,6 +64,10 @@ class TimelineOut(BaseModel):
     tag_name: str
     before_value: list[Any]
     after_value: list[Any]
+    # Human-readable renderings of the same change, so a consumer never has to parse JSON arrays:
+    # 人工智能、高端装备 -> 高端装备
+    before_text: str
+    after_text: str
     summary: str
     occurred_at: datetime
 

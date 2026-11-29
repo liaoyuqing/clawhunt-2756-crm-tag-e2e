@@ -66,6 +66,9 @@ def test_ac3_timeline_records_actor_and_before_after(client, baseline):
     assert event["actor"] == "会员经理"
     assert event["before_value"] == []
     assert event["after_value"] == ["人工智能"]
+    # The API also renders the pair as operator-readable text, so no consumer has to parse JSON.
+    assert event["before_text"] == "空"
+    assert event["after_text"] == "人工智能"
     assert "标签" in event["summary"]
 
 

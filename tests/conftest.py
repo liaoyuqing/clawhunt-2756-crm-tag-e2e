@@ -33,14 +33,19 @@ CHECKS = Path(os.environ.get("CHECK_DIR", REPO / "docs" / "checks"))
 
 sys.path.insert(0, str(BACKEND))
 
-# IPv6 loopback: the harness never needs an IPv4 literal, and the app binds the same address family.
-LOOPBACK = "::1"
+# The harness binds the loopback address of whatever address family the runner has. TEST_HOST lets an
+# IPv4-only runner supply its own loopback literal, so the suite never depends on one stack being present.
+LOOPBACK = os.environ.get("TEST_HOST", "::1")
+ADDRESS_FAMILY = socket.AF_INET6 if ":" in LOOPBACK else socket.AF_INET
+# PostgreSQL 16 is the design target. TEST_DB_URL points the whole suite at it; without that variable a
+# throwaway SQLite file is used, so the suite also runs offline with zero services available.
+TEST_DB_URL = os.environ.get("TEST_DB_URL", "").strip()
 MAX_PORT_ATTEMPTS = 8
 
 
 def _free_port() -> int:
     """Ask the OS for an unused port and hand it straight to the server we are about to start."""
-    with socket.socket(socket.AF_INET6) as sock:
+    with socket.socket(ADDRESS_FAMILY) as sock:
         sock.bind((LOOPBACK, 0))
         return sock.getsockname()[1]
 
@@ -66,8 +71,10 @@ def _wait_healthy(base_url: str, timeout: float = 60.0) -> dict:
     raise RuntimeError("API did not become healthy within %ss" % timeout)
 
 
-def _start_server(db_file: Path) -> tuple[subprocess.Popen, str]:
+def _start_server(db_file: Path | None, database_url: str) -> tuple[subprocess.Popen, str]:
     """Start uvicorn on a free port; retry on a different port if the OS raced us to it."""
+    if not database_url:
+        database_url = "sqlite+pysqlite:///" + db_file.as_posix()
     last_error = ""
     for _ in range(MAX_PORT_ATTEMPTS):
         port = _free_port()
@@ -76,7 +83,7 @@ def _start_server(db_file: Path) -> tuple[subprocess.Popen, str]:
             {
                 "PYTHONPATH": str(BACKEND),
                 "APP_STATIC_DIR": str(DIST),
-                "DATABASE_URL": "sqlite+pysqlite:///" + db_file.as_posix(),
+                "DATABASE_URL": database_url,
                 "APP_SEED_ON_STARTUP": "1",
                 "APP_DEFAULT_ACTOR": "会员经理",
             }
@@ -88,7 +95,10 @@ def _start_server(db_file: Path) -> tuple[subprocess.Popen, str]:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
         )
-        url = "http://[%s]:%d" % (LOOPBACK, port)
+        if ":" in LOOPBACK:
+            url = "http://[%s]:%d" % (LOOPBACK, port)
+        else:
+            url = "http://%s:%d" % (LOOPBACK, port)
         try:
             health = _wait_healthy(url)
             # The harness asserts against the same database the server holds open: export its URL and
@@ -114,8 +124,13 @@ def _start_server(db_file: Path) -> tuple[subprocess.Popen, str]:
 def base_url(tmp_path_factory: pytest.TempPathFactory) -> str:
     if not (DIST / "index.html").exists():
         pytest.exit("frontend bundle missing: run the build step before the tests (see README)", returncode=3)
-    db_file = tmp_path_factory.mktemp("db") / "e2e.db"
-    proc, url = _start_server(db_file)
+    if TEST_DB_URL:
+        # PostgreSQL 16 was supplied: the server and the assertions share it, and its schema comes from
+        # the same migrations runner, so the integrated path is exercised end to end.
+        proc, url = _start_server(None, TEST_DB_URL)
+    else:
+        db_file = tmp_path_factory.mktemp("db") / "e2e.db"
+        proc, url = _start_server(db_file, "")
     try:
         yield url
     finally:

@@ -9,6 +9,7 @@
   16 条断言的 `pass` 全部为 `true`；只要有一条不一致，`journey` fixture 会在收尾时失败，整套用例随之变红。
 * `test-run.log` —— `python -m pytest -v` 的完整输出（9 条用例逐条 PASSED）。
 * `server-boot.log` —— 服务冷启动后 7 条探针的真实输出。
+* `test-run-postgres.log` —— 同一套用例在 PostgreSQL 上运行的完整输出（9 条 PASSED），证明不是只跑 SQLite。
 
 ## 断言如何产生
 

@@ -12,4 +12,6 @@ if __name__ == "__main__":
     import uvicorn
 
     port = int(os.environ.get("APP_PORT", "8000"))
-    uvicorn.run("app.main:app", host=os.environ.get("APP_HOST", "::1"), port=port, log_level="info")
+    # "::" is the wildcard of the IPv6 stack and, on every mainstream OS, also accepts IPv4-mapped
+    # connections, so one default works on dual-stack and IPv4-only runners alike. Override with APP_HOST.
+    uvicorn.run("app.main:app", host=os.environ.get("APP_HOST", "::"), port=port, log_level="info")

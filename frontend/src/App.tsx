@@ -358,10 +358,10 @@ export default function App() {
               </div>
               <div className="timeline-body">
                 <div>
-                  变更前：<code data-testid="timeline-before">{(e.before_value ?? []).join("、") || "空"}</code>
+                  变更前：<code data-testid="timeline-before">{e.before_text ?? ((e.before_value ?? []).join("、") || "空")}</code>
                 </div>
                 <div>
-                  变更后：<code data-testid="timeline-after">{(e.after_value ?? []).join("、") || "空"}</code>
+                  变更后：<code data-testid="timeline-after">{e.after_text ?? ((e.after_value ?? []).join("、") || "空")}</code>
                 </div>
               </div>
             </li>
